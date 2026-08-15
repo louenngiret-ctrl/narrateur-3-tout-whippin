@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Narrateur — Whippin World (aperçu autonome)</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: radial-gradient(ellipse at top, #2a2420 0%, #100d0a 65%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  .wnw-preview-note {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font: 12px/1.4 system-ui, sans-serif;
+    color: rgba(238,227,200,0.45);
+    letter-spacing: 0.03em;
+    text-align: center;
+  }
+/* ==========================================================================
+   LE NARRATEUR — WHIPPIN WORLD
+   Feuille de style entièrement scopée sous #whippin-narrator-widget.
+   Aucun sélecteur global (body, button, p...) n'est utilisé afin de ne
+   jamais interférer avec le site qui accueille le widget.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. RESET LOCAL — limité au conteneur du widget
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget,
+#whippin-narrator-widget *,
+#whippin-narrator-widget *::before,
+#whippin-narrator-widget *::after {
+  box-sizing: border-box;
+}
+
+#whippin-narrator-widget p,
+#whippin-narrator-widget ul,
+#whippin-narrator-widget li,
+#whippin-narrator-widget nav,
+#whippin-narrator-widget button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  list-style: none;
+}
+
+#whippin-narrator-widget button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   2. TOKENS — palette « archive nocturne », laiton vieilli, encre et
+      parchemin. Modifie ces variables pour changer l'identité visuelle.
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget {
+  --wnw-panel-bg-1: rgba(21, 17, 13, 0.90);
+  --wnw-panel-bg-2: rgba(32, 25, 18, 0.92);
+  --wnw-border: rgba(197, 164, 108, 0.35);
+  --wnw-border-bright: rgba(224, 194, 138, 0.85);
+  --wnw-text: #eee3c8;
+  --wnw-text-dim: rgba(238, 227, 200, 0.66);
+  --wnw-accent: #c5a46c;
+  --wnw-accent-bright: #e7c98a;
+  --wnw-shadow: rgba(0, 0, 0, 0.5);
+  --wnw-radius: 3px;
+  --wnw-font: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  --wnw-speed: 220ms;
+
+  font-family: var(--wnw-font);
+  color: var(--wnw-text);
+  width: 100%;
+  max-width: 440px;
+  background: transparent; /* le widget lui-même ne pose aucun fond */
+}
+
+/* --------------------------------------------------------------------------
+   3. PANNEAU PRINCIPAL
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget .wnw__frame {
+  position: relative;
+  background:
+    linear-gradient(160deg, var(--wnw-panel-bg-2), var(--wnw-panel-bg-1));
+  border: 1px solid var(--wnw-border);
+  border-radius: var(--wnw-radius);
+  padding: clamp(20px, 5vw, 30px) clamp(20px, 5.5vw, 32px) clamp(18px, 4vw, 26px);
+  box-shadow:
+    0 18px 40px -18px var(--wnw-shadow),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px) saturate(115%);
+  -webkit-backdrop-filter: blur(10px) saturate(115%);
+  animation: wnw-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* liseré de laiton en haut du panneau — évoque une plaque de reliure */
+#whippin-narrator-widget .wnw__frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--wnw-border-bright), transparent 40%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.5;
+}
+
+/* --------------------------------------------------------------------------
+   4. SCEAU DÉCORATIF — élément signature, s'illumine une fois l'énigme
+      résolue (voir .is-solved plus bas). Purement décoratif : aria-hidden.
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget .wnw__seal {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+#whippin-narrator-widget .wnw__seal-svg {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+}
+
+#whippin-narrator-widget .wnw__seal-ring {
+  fill: none;
+  stroke: var(--wnw-border);
+  stroke-width: 1;
+}
+
+#whippin-narrator-widget .wnw__seal-glyph {
+  fill: none;
+  stroke: var(--wnw-accent);
+  stroke-width: 1.1;
+  transition: stroke var(--wnw-speed) ease, filter var(--wnw-speed) ease;
+}
+
+#whippin-narrator-widget.is-solved .wnw__seal-glyph {
+  stroke: var(--wnw-accent-bright);
+  filter: drop-shadow(0 0 3px rgba(231, 201, 138, 0.7));
+}
+
+/* --------------------------------------------------------------------------
+   5. EN-TÊTE — nom du narrateur
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget .wnw__eyebrow {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--wnw-accent);
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--wnw-border);
+  position: relative;
+}
+
+/* --------------------------------------------------------------------------
+   6. CORPS DU TEXTE — répliques du narrateur
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget .wnw__body {
+  min-height: 4.5em;
+}
+
+#whippin-narrator-widget .wnw__text {
+  font-size: clamp(0.96rem, 0.88rem + 0.35vw, 1.06rem);
+  line-height: 1.65;
+  white-space: pre-line;
+  font-style: italic;
+  letter-spacing: 0.005em;
+}
+
+#whippin-narrator-widget .wnw__text::before { content: "« "; }
+
+/* le guillemet fermant n'apparaît qu'une fois la frappe terminée ;
+   pendant la frappe, c'est le curseur clignotant (règle suivante) qui
+   occupe la position ::after */
+#whippin-narrator-widget:not(.is-typing) .wnw__text:not(:empty)::after {
+  content: " »";
+}
+
+/* curseur clignotant pendant la frappe */
+#whippin-narrator-widget.is-typing .wnw__text::after {
+  content: "▍";
+  font-style: normal;
+  margin-left: 2px;
+  color: var(--wnw-accent);
+  animation: wnw-blink 900ms steps(1) infinite;
+}
+
+#whippin-narrator-widget .wnw__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   7. INDICE « cliquer pour passer »
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget .wnw__hint {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--wnw-text-dim);
+  margin-top: 8px;
+  opacity: 0.75;
+}
+
+#whippin-narrator-widget .wnw__frame {
+  cursor: default;
+}
+#whippin-narrator-widget.is-typing .wnw__frame {
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   8. CHOIX
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget .wnw__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#whippin-narrator-widget .wnw__choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--wnw-text-dim);
+  border: 1px solid transparent;
+  border-left: 2px solid var(--wnw-border);
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.015);
+  transition:
+    color var(--wnw-speed) ease,
+    border-color var(--wnw-speed) ease,
+    background-color var(--wnw-speed) ease,
+    transform var(--wnw-speed) ease;
+  opacity: 0;
+  transform: translateY(4px);
+  animation: wnw-choice-in 420ms ease both;
+  animation-delay: calc(var(--wnw-i, 0) * 70ms);
+}
+
+#whippin-narrator-widget .wnw__choice::before {
+  content: "◆";
+  font-size: 0.6em;
+  color: var(--wnw-accent);
+  flex: none;
+  transform: translateY(-1px);
+}
+
+#whippin-narrator-widget .wnw__choice:hover {
+  color: var(--wnw-text);
+  border-left-color: var(--wnw-accent-bright);
+  background: rgba(197, 164, 108, 0.08);
+  transform: translateX(2px);
+}
+
+#whippin-narrator-widget .wnw__choice:focus-visible {
+  outline: 2px solid var(--wnw-accent-bright);
+  outline-offset: 2px;
+}
+
+#whippin-narrator-widget .wnw__choice:active {
+  transform: translateX(2px) scale(0.99);
+}
+
+/* --------------------------------------------------------------------------
+   9. ANIMATIONS
+   -------------------------------------------------------------------------- */
+@keyframes wnw-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes wnw-choice-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes wnw-blink {
+  0%, 45% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #whippin-narrator-widget * {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. RESPONSIVE
+   -------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+  #whippin-narrator-widget .wnw__frame {
+    padding: 18px 16px 16px;
+  }
+  #whippin-narrator-widget .wnw__eyebrow {
+    letter-spacing: 0.2em;
+  }
+  #whippin-narrator-widget .wnw__choice {
+    padding: 10px;
+    font-size: 0.88rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. MODE DE SECOURS — fond blanc, cadre propre (voir README / script.js)
+       Activation manuelle : data-mode="fallback" sur #whippin-narrator-widget
+       Activation automatique si backdrop-filter n'est pas supporté.
+   -------------------------------------------------------------------------- */
+#whippin-narrator-widget[data-mode="fallback"] {
+  --wnw-text: #241d15;
+  --wnw-text-dim: #5b5346;
+  /* le laiton pâle du mode sombre est illisible sur fond clair :
+     on bascule sur un bronze plus soutenu, y compris pour le focus */
+  --wnw-accent: #6b5226;
+  --wnw-accent-bright: #4a3a1a;
+}
+
+#whippin-narrator-widget[data-mode="fallback"] .wnw__frame {
+  background: #fbf7ee;
+  border: 1px solid rgba(36, 29, 21, 0.14);
+  border-radius: 10px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 10px 30px -14px rgba(36, 29, 21, 0.25);
+}
+
+#whippin-narrator-widget[data-mode="fallback"] .wnw__frame::before {
+  display: none;
+}
+
+#whippin-narrator-widget[data-mode="fallback"] .wnw__choice {
+  background: rgba(36, 29, 21, 0.03);
+  border-left-color: rgba(197, 164, 108, 0.6);
+}
+
+#whippin-narrator-widget[data-mode="fallback"] .wnw__choice:hover {
+  background: rgba(197, 164, 108, 0.14);
+}
+
+</style>
+</head>
+<body>
+
+<p class="wnw-preview-note">Aperçu autonome — le fond ci-dessus simule un site quelconque derrière le widget.</p>
+
+<div id="whippin-narrator-widget" class="wnw" data-mode="transparent">
+  <div class="wnw__frame" id="wnw-frame">
+
+    <div class="wnw__seal" aria-hidden="true">
+      <svg viewBox="0 0 40 40" class="wnw__seal-svg">
+        <circle cx="20" cy="20" r="17.5" class="wnw__seal-ring"></circle>
+        <circle cx="14.5" cy="20" r="6.5" class="wnw__seal-glyph"></circle>
+        <circle cx="25.5" cy="20" r="6.5" class="wnw__seal-glyph"></circle>
+      </svg>
+    </div>
+
+    <p class="wnw__eyebrow" id="wnw-speaker">Le Narrateur</p>
+
+    <div class="wnw__body">
+      <p class="wnw__text" id="wnw-text" aria-hidden="true"></p>
+      <p class="wnw__sr-only" id="wnw-live" aria-live="polite"></p>
+    </div>
+
+    <p class="wnw__hint" id="wnw-hint" hidden>cliquer pour passer</p>
+
+    <nav class="wnw__choices" id="wnw-choices" aria-label="Réponses possibles" hidden></nav>
+
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   LE NARRATEUR — WHIPPIN WORLD
+   Moteur de dialogue à nœuds, autonome, sans dépendance ni back-end.
+
+   Structure du fichier :
+     1. CONFIGURATION
+     2. DONNÉES DU DIALOGUE
+     3. ÉTAT
+     4. LOGIQUE
+     5. RENDU
+     6. INTERACTIONS
+     7. INITIALISATION
+
+   Pour tout modifier (textes, branches, énigme...), va directement à la
+   section 2 : c'est la seule partie à toucher pour éditer le contenu.
+   Le moteur (sections 3 à 7) n'a pas besoin d'être compris ni changé.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------------
+     1. CONFIGURATION
+     ------------------------------------------------------------------------ */
+  var CONFIG = {
+    rootSelector: "#whippin-narrator-widget",
+    startNode: "start",
+    narratorName: "Le Narrateur",
+    typingSpeed: 20 // millisecondes par caractère
+  };
+
+  /* ------------------------------------------------------------------------
+     2. DONNÉES DU DIALOGUE
+     ------------------------------------------------------------------------
+     Chaque clé de dialogueTree est un nœud. Un nœud est soit :
+       - un objet simple  { speaker, text, choices, onEnter? }
+       - une fonction de l'état  (state) => objet simple
+         (utile quand le texte ou les choix doivent varier, par ex. une
+         fois l'énigme résolue)
+
+     Chaque choix est { label, next, onSelect? }.
+     onEnter(state) et onSelect(state) sont optionnels, appelés juste avant
+     l'affichage du nœud ciblé — c'est là qu'on pose des drapeaux comme
+     state.puzzleSolved = true.
+
+     → Pour ajouter une branche : ajoute une clé et pointe un "next" dessus.
+     → Pour supprimer une branche : supprime la clé et les "next" qui y
+       menaient (ou fais-les pointer ailleurs).
+     → Rien d'autre dans le fichier n'a besoin d'être modifié.
+  */
+  var dialogueTree = {
+
+    start: function (state) {
+      return {
+        speaker: CONFIG.narratorName,
+        text: "Salut ! Que puis-je faire pour toi aujourd'hui ?",
+        choices: [
+          { label: "Ça va ?", next: "brownie_intro" },
+          { label: "Quel est ce site ?", next: "site_intro" },
+          { label: "Qu'est-ce que le Whippin World ?", next: "world_intro" },
+          {
+            label: state.puzzleSolved
+              ? "Le code de la réserve... j'ai déjà mon indice."
+              : "Aurais-tu une information sur un code secret pour déverrouiller le cadenas de la salle de réserve de la bibliothèque ?",
+            next: "vault_intro"
+          },
+          { label: "Rien pour le moment, au revoir !", next: "farewell" }
+        ]
+      };
+    },
+
+    /* ---- Branche 1 : « Ça va ? » ---- */
+
+    brownie_intro: {
+      speaker: CONFIG.narratorName,
+      text: "Oui, ça va très bien ! Figure-toi que j'étais justement en train de réfléchir au secret pour faire le meilleur brownie possible.",
+      choices: [
+        { label: "Ah oui ? C'est quoi ton secret ?", next: "brownie_secret" },
+        { label: "Je préfère les cookies, honnêtement.", next: "brownie_cookies" },
+        { label: "Bref, j'avais autre chose à te demander.", next: "start" }
+      ]
+    },
+
+    brownie_secret: {
+      speaker: CONFIG.narratorName,
+      text: "Déjà, le chocolat noir doit être à 70% minimum. Ensuite, le beurre demi-sel, c'est non négociable. Mais le vrai débat : tu mets des noix de pécan ou tu le laisses nature ?",
+      choices: [
+        { label: "Des noix de pécan, évidemment pour le croquant !", next: "brownie_pecan" },
+        { label: "Nature, il faut que ça fonde en bouche.", next: "brownie_nature" }
+      ]
+    },
+
+    brownie_pecan: {
+      speaker: CONFIG.narratorName,
+      text: "Tu as tout compris. Un chef-d'œuvre de texture !",
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    brownie_nature: {
+      speaker: CONFIG.narratorName,
+      text: "Un puriste. Je respecte ça. Le fondant avant tout.",
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    brownie_cookies: {
+      speaker: CONFIG.narratorName,
+      text: "Hérésie ! Un brownie parfaitement sous-cuit au centre est bien supérieur à n'importe quel cookie. Mais bon, les goûts et les couleurs...",
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    /* ---- Branche 2 : « Quel est ce site ? » ---- */
+
+    site_intro: {
+      speaker: CONFIG.narratorName,
+      text: "Ah, tu ne connais pas le Whippin World ? Laisse-moi t'éclairer : c'est un site qui relie tous les univers du Whippin World entre eux. Chaque histoire, chaque personnage, chaque monde qui y existe s'y retrouve connecté — vidéos, musiques, jeux, documents secrets, cartes, tout y est. C'est en quelque sorte le carrefour central... la porte qui relie chaque réalité du Whippin World entre elles.",
+      choices: [
+        { label: "Quels genres de documents secrets peut-on y trouver ?", next: "site_docs" },
+        { label: "Comment est-ce que je peux naviguer là-dedans ?", next: "site_nav" },
+        { label: "C'est bon à savoir. Autre chose...", next: "start" }
+      ]
+    },
+
+    site_docs: {
+      speaker: CONFIG.narratorName,
+      text: "Des archives classifiées, des journaux de bord de voyageurs temporels, et parfois des codes cachés dans le code source même... Garde l'œil ouvert, car tout n'est pas toujours visible au premier coup d'œil.",
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    site_nav: {
+      speaker: CONFIG.narratorName,
+      text: "Il suffit d'être curieux. Clique là où ça te semble suspect, écoute les musiques jusqu'au bout, et relie les indices entre eux. Le site est un puzzle géant.",
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    /* ---- Branche 3 : « Qu'est-ce que le Whippin World ? » ---- */
+
+    world_intro: {
+      speaker: CONFIG.narratorName,
+      text: "Le Whippin World, c'est un univers multimédia dont le récit se déroule principalement dans le royaume de Tout Whippin, mais aussi dans un recoin du multivers culturel qui lui est propre, un espace où livres, vidéos, jeux et autres œuvres cohabitent et se répondent. Deux terrains, une seule histoire qui les relie.",
+      choices: [
+        { label: "Où se trouve le royaume de Tout Whippin ?", next: "world_location" },
+        { label: "Impressionnant. J'ai d'autres questions.", next: "start" }
+      ]
+    },
+
+    world_location: {
+      speaker: CONFIG.narratorName,
+      text: "Il ne se trouve sur aucune carte physique que tu pourrais connaître. C'est un endroit qui existe au croisement de toutes les histoires de notre univers.",
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    /* ---- Branche 4 : le code de la réserve (énigme) ---- */
+
+    vault_intro: function (state) {
+      if (state.puzzleSolved) {
+        return {
+          speaker: CONFIG.narratorName,
+          text: "Tu as déjà percé mon énigme, curieux comme tu es. Veux-tu que je te redonne l'indice, ou préfères-tu me poser une autre question ?",
+          choices: [
+            { label: "Redonne-moi l'indice.", next: "vault_success" },
+            { label: "Revenir au menu", next: "start" }
+          ]
+        };
+      }
+      return {
+        speaker: CONFIG.narratorName,
+        text: "Ah... La fameuse réserve de la bibliothèque. Oui, je connais ce code. Mais je suis le gardien de ces secrets, je ne le donne pas si facilement. Je te donnerai un indice crucial... uniquement si tu parviens à résoudre mon énigme. Es-tu prêt ?",
+        choices: [
+          { label: "Je suis prêt. Dis-moi.", next: "vault_riddle" },
+          { label: "Non, je repasserai plus tard.", next: "start" }
+        ]
+      };
+    },
+
+    vault_riddle: {
+      speaker: CONFIG.narratorName,
+      text: "Voici l'énigme : je possède un dos mais je n'ai pas de colonne vertébrale. J'ai des feuilles mais je ne suis pas un arbre. Je peux t'emmener dans d'autres mondes, mais je ne bouge jamais. Qui suis-je ?",
+      choices: [
+        { label: "Une porte magique.", next: "vault_fail" },
+        { label: "Un livre.", next: "vault_success" },
+        { label: "Une carte au trésor.", next: "vault_fail" }
+      ]
+    },
+
+    vault_fail: {
+      speaker: CONFIG.narratorName,
+      text: "Faux ! Réfléchis bien au lieu où nous nous trouvons... ou plutôt au lieu que tu essaies d'ouvrir. Reviens me voir quand tu auras la bonne réponse.",
+      choices: [
+        { label: "Retenter l'énigme", next: "vault_riddle" },
+        { label: "Revenir au menu", next: "start" }
+      ]
+    },
+
+    vault_success: {
+      speaker: CONFIG.narratorName,
+      text: "Exact ! Un livre. Bien, tu as mérité ton indice pour le cadenas de la réserve.\n\nÉcoute bien : prends le symbole de l'infini, dresse-le debout. Place ensuite un vide absolu, et remets l'infini debout. Ce code est un palindrome : il se lit de la même manière dans les deux sens, et il fait trembler les basses dans la musique.",
+      onEnter: function (state) { state.puzzleSolved = true; },
+      choices: [ { label: "Revenir au menu", next: "start" } ]
+    },
+
+    /* ---- Fin de discussion ---- */
+
+    farewell: {
+      speaker: CONFIG.narratorName,
+      text: "Très bien... Reviens quand tu voudras, je ne bouge pas d'ici.",
+      choices: [ { label: "Revenir au début", next: "start" } ]
+    }
+
+  };
+
+  /* ------------------------------------------------------------------------
+     3. ÉTAT
+     ------------------------------------------------------------------------ */
+  var state = {
+    currentNode: CONFIG.startNode,
+    puzzleSolved: false,
+    isTyping: false,
+    canInteract: true
+  };
+
+  var typingTimer = null;
+  var skipCurrentTyping = null;
+  var reducedMotion = false;
+
+  /* ------------------------------------------------------------------------
+     4. LOGIQUE
+     ------------------------------------------------------------------------ */
+  function resolveNode(nodeId) {
+    var raw = dialogueTree[nodeId];
+    if (!raw) {
+      // Filet de sécurité : un "next" invalide ne casse jamais l'interface,
+      // il ramène simplement au menu principal.
+      console.error("[Le Narrateur] Nœud introuvable : \"" + nodeId + "\". Retour au menu.");
+      raw = dialogueTree[CONFIG.startNode];
+    }
+    return typeof raw === "function" ? raw(state) : raw;
+  }
+
+  function goTo(nodeId) {
+    var node = resolveNode(nodeId);
+    state.currentNode = nodeId;
+    if (typeof node.onEnter === "function") {
+      node.onEnter(state);
+    }
+    render(node);
+  }
+
+  function selectChoice(choice) {
+    if (!state.canInteract) return;
+    state.canInteract = false;
+    if (typeof choice.onSelect === "function") choice.onSelect(state);
+    goTo(choice.next);
+  }
+
+  /* ------------------------------------------------------------------------
+     5. RENDU
+     ------------------------------------------------------------------------ */
+  var els = {};
+
+  function cacheElements(root) {
+    els.root = root;
+    els.frame = root.querySelector("#wnw-frame");
+    els.speaker = root.querySelector("#wnw-speaker");
+    els.text = root.querySelector("#wnw-text");
+    els.live = root.querySelector("#wnw-live");
+    els.hint = root.querySelector("#wnw-hint");
+    els.choices = root.querySelector("#wnw-choices");
+  }
+
+  function render(node) {
+    els.speaker.textContent = node.speaker || CONFIG.narratorName;
+    els.choices.innerHTML = "";
+    els.choices.hidden = true;
+    els.root.classList.toggle("is-solved", !!state.puzzleSolved);
+
+    typeText(node.text, function () {
+      renderChoices(node.choices || []);
+    });
+  }
+
+  function typeText(fullText, onComplete) {
+    window.clearTimeout(typingTimer);
+    els.text.textContent = "";
+    els.live.textContent = "";
+    state.isTyping = true;
+    state.canInteract = false;
+    els.root.classList.add("is-typing");
+    els.hint.hidden = false;
+
+    function finish() {
+      window.clearTimeout(typingTimer);
+      els.text.textContent = fullText;
+      els.live.textContent = fullText;
+      state.isTyping = false;
+      state.canInteract = true;
+      els.root.classList.remove("is-typing");
+      els.hint.hidden = true;
+      skipCurrentTyping = null;
+      onComplete();
+    }
+
+    skipCurrentTyping = finish;
+
+    if (reducedMotion) {
+      finish();
+      return;
+    }
+
+    var index = 0;
+    function step() {
+      if (index >= fullText.length) {
+        finish();
+        return;
+      }
+      els.text.textContent += fullText.charAt(index);
+      index += 1;
+      typingTimer = window.setTimeout(step, CONFIG.typingSpeed);
+    }
+    step();
+  }
+
+  function renderChoices(choices) {
+    els.choices.innerHTML = "";
+    choices.forEach(function (choice, i) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wnw__choice";
+      btn.style.setProperty("--wnw-i", String(i));
+      btn.textContent = choice.label;
+      btn.addEventListener("click", function () { selectChoice(choice); });
+      els.choices.appendChild(btn);
+    });
+    els.choices.hidden = choices.length === 0;
+
+    var first = els.choices.querySelector("button");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  /* ------------------------------------------------------------------------
+     6. INTERACTIONS
+     ------------------------------------------------------------------------ */
+  function bindEvents(root) {
+    // Clic sur le panneau pendant la frappe → affiche le texte instantanément
+    els.frame.addEventListener("click", function () {
+      if (state.isTyping && skipCurrentTyping) skipCurrentTyping();
+    });
+
+    // Entrée / Espace pendant la frappe → même effet (les boutons de choix
+    // sont masqués tant que le texte s'affiche, donc aucun conflit possible)
+    root.addEventListener("keydown", function (e) {
+      if (state.isTyping && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        if (skipCurrentTyping) skipCurrentTyping();
+      }
+    });
+
+    // Navigation clavier haut/bas entre les choix
+    els.choices.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var buttons = Array.prototype.slice.call(els.choices.querySelectorAll("button"));
+      if (!buttons.length) return;
+      var idx = buttons.indexOf(document.activeElement);
+      e.preventDefault();
+      if (e.key === "ArrowDown") {
+        buttons[(idx + 1 + buttons.length) % buttons.length].focus();
+      } else {
+        buttons[(idx - 1 + buttons.length) % buttons.length].focus();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     7. INITIALISATION
+     ------------------------------------------------------------------------ */
+  function init() {
+    var root = document.querySelector(CONFIG.rootSelector);
+    if (!root) return;
+
+    reducedMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Bascule automatique en mode de secours (fond blanc) si le navigateur
+    // ne supporte pas le flou d'arrière-plan nécessaire au rendu "verre
+    // dépoli" transparent. N'écrase jamais un mode choisi manuellement.
+    var supportsBackdrop =
+      window.CSS && window.CSS.supports &&
+      (window.CSS.supports("backdrop-filter", "blur(1px)") ||
+       window.CSS.supports("-webkit-backdrop-filter", "blur(1px)"));
+    if (!supportsBackdrop && root.dataset.mode === "transparent") {
+      root.dataset.mode = "fallback";
+    }
+
+    cacheElements(root);
+    bindEvents(root);
+    goTo(CONFIG.startNode);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+})();
+
+</script>
+</body>
+</html>
